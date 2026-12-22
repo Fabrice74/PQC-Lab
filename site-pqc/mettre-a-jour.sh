@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Met à jour pqc.zogzog.xyz sur le VPS à partir de ce dépôt.
 #
-#   sudo /opt/pqc-lab/site-pqc/mettre-a-jour.sh
+#   sudo /opt/pqc-lab/site-pqc/mettre-a-jour.sh           à la main, avec confirmation
+#   sudo /opt/pqc-lab/site-pqc/mettre-a-jour.sh --auto    sans question (minuteur maj-site-pqc.timer)
 #
 # 1. récupère la dernière version de la branche courante sur GitHub (git pull)
 # 2. liste les fichiers qui diffèrent de ceux installés, et demande confirmation
 # 3. lance les tests, sauvegarde l'existant, installe
 # 4. vérifie nginx, la sonde et la page ; en cas d'échec, remet la version précédente
+#
+# En mode --auto, chaque commit n'est essayé qu'une fois : une version refusée attend un
+# nouveau commit, et une retouche faite à la main sur le VPS tient jusqu'au prochain merge.
 #
 # Ne touche ni aux certificats, ni au site www. Le code est entièrement lu avant d'être
 # exécuté (fonction principale) : git peut donc remplacer ce fichier pendant qu'il tourne.
@@ -15,6 +19,7 @@ umask 022                                        # fichiers créés : modifiable
 
 SITE=pqc.zogzog.xyz
 SAUVEGARDES=/var/backups/site-pqc
+ETAT=/var/lib/site-pqc/dernier-commit            # dernier commit essayé
 GARDER=5                                         # nombre de sauvegardes conservées
 
 # source dans le dépôt | destination sur le VPS (un « / » final désigne un dossier entier)
@@ -28,6 +33,11 @@ FICHIERS=(
 )
 
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
+
+titre() { git -C "$ICI" log -1 --format='%h %s'; }
+
+# Retient le commit essayé, pour que le mode --auto ne le rejoue pas
+note() { mkdir -p "$(dirname "$ETAT")"; echo "$1" > "$ETAT"; }
 
 # Compare le dépôt et le VPS. Options supplémentaires de diff en arguments.
 compare() {
@@ -77,19 +87,43 @@ restaure() {
 principale() {
   [[ $EUID -eq 0 ]] || erreur "à lancer avec sudo"
   ICI=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-  local l reponse copie
+  local l reponse copie avant commit auto=non
+  case ${1:-} in
+    --auto) auto=oui ;;
+    "") ;;
+    *) erreur "option inconnue : $1" ;;
+  esac
+  # Verrou : deux mises à jour ne peuvent pas se croiser ; -n : renonce au lieu d'attendre
+  exec 9>/run/lock/maj-site-pqc
+  flock -n 9 || erreur "une autre mise à jour est en cours"
   for l in "${FICHIERS[@]}"; do
     [[ -e ${l#*|} ]] || erreur "${l#*|} est absent : fais d'abord l'installation décrite dans le runbook"
   done
 
-  echo "== Récupération depuis GitHub"
-  # --ff-only : refuse de continuer si des fichiers du dépôt ont été modifiés sur le VPS et divergent
-  git -C "$ICI" pull --ff-only
+  # --ff-only : refuse de continuer si le dépôt du VPS et celui de GitHub ont divergé
+  avant=$(git -C "$ICI" rev-parse HEAD)
+  if [[ $auto = oui ]]; then
+    git -C "$ICI" pull -q --ff-only
+  else
+    echo "== Récupération depuis GitHub"
+    git -C "$ICI" pull --ff-only
+  fi
+  commit=$(git -C "$ICI" rev-parse HEAD)
 
+  if [[ $auto = oui ]]; then
+    # Le script a pu changer lui aussi : on repart avec sa nouvelle version
+    [[ $commit = "$avant" ]] || exec "$ICI/mettre-a-jour.sh" --auto
+    [[ $commit != "$(cat "$ETAT" 2>/dev/null)" ]] || return 0
+  fi
+
+  if [[ -z $(compare -q) ]]; then
+    note "$commit"
+    echo "Aucun changement à installer : le site est déjà à jour ($(titre))."
+    return
+  fi
   echo "== Fichiers qui changent"
-  if [[ -z $(compare -q) ]]; then echo "Aucun : le site est déjà à jour."; return; fi
   compare -q
-  while true; do
+  while [[ $auto = non ]]; do
     read -rp "Installer ? [o = oui, d = voir le détail, autre = annuler] " reponse || reponse=""
     case $reponse in
       o|O) break ;;
@@ -97,6 +131,7 @@ principale() {
       *) echo "Annulé, rien n'a été installé."; return ;;
     esac
   done
+  note "$commit"
 
   echo "== Tests"
   # Sans privilège : compte « nobody » ; -B : n'écrit pas de fichiers compilés
@@ -113,7 +148,7 @@ principale() {
   echo "== Installation"
   # Dans un « if », bash n'arrête pas sur erreur : chaque échec est donc testé explicitement
   if installe && active; then
-    echo "OK : https://$SITE est à jour ($(git -C "$ICI" log -1 --format='%h %s'))"
+    echo "OK : https://$SITE est à jour ($(titre))"
     # Ne garde que les sauvegardes les plus récentes
     find "$SAUVEGARDES" -mindepth 1 -maxdepth 1 -type d | sort | head -n -"$GARDER" | xargs -r rm -rf
   else

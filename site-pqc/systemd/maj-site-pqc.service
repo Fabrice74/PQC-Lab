@@ -1,0 +1,13 @@
+[Unit]
+Description=Mise à jour de pqc.zogzog.xyz depuis GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# oneshot : la tâche s'exécute puis se termine, ce n'est pas un programme permanent
+Type=oneshot
+ExecStart=/opt/pqc-lab/site-pqc/mettre-a-jour.sh --auto
+TimeoutStartSec=5min
+# Journal : garde les messages du script, écarte ceux de systemd à chaque passage
+SyslogLevel=notice
+LogLevelMax=notice

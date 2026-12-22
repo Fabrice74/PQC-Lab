@@ -118,9 +118,9 @@ function sectionClient(c, groupe, exemple) {
     `This is the <b>second</b> ClientHello. The first one (${nb(part.taille)} bytes) only contained a ${part.key_shares.map(k => code(k.nom)).join(", ")} key, and the server asked for something else.`)}</p>` : ""}
   <div class="deux">
   <div class="pile"><div><h3>${L("Groupes d'échange de clés", "Key exchange groups")}</h3>${puces(h.groupes, g => g.nom === groupe ? "choisi" : "", g => {
-    const k = h.key_shares.find(k => k.code === g.code); return k && !g.grease ? ` <small>${L(`+ clé de ${nb(k.taille)} octets`, `+ ${nb(k.taille)}-byte key`)}</small>` : ""; })}
-  <p>${L("Dans l'ordre de préférence du navigateur. Pour gagner un aller-retour, il envoie déjà une clé publique pour les groupes qu'il juge probables. En jaune : post-quantique. Encadré : le groupe retenu.",
-    "In the browser's order of preference. To save a round trip, it already sends a public key for the groups it considers likely. Yellow: post-quantum. Outlined: the selected group.")}</p></div>
+    const k = h.key_shares.find(k => k.code === g.code); return k && !g.grease ? `* <small>${L(`+ clé de ${nb(k.taille)} octets`, `+ ${nb(k.taille)}-byte key`)}</small>` : ""; })}
+  <p>${L("Dans l'ordre de préférence du navigateur. Pour gagner un aller-retour, il envoie déjà une clé publique pour les groupes qu'il juge probables (spécifié avec un *). En jaune : post-quantique. Encadré : le groupe retenu.",
+    "In the browser's order of preference. To save a round trip, it already sends a public key for the groups it considers likely (marked with a *). Yellow: post-quantum. Outlined: the selected group.")}</p></div>
   <div><h3>${L("Signatures acceptées", "Accepted signatures")}</h3>${puces(h.signatures)}
   <p>${sigPqc ? L("Ce client annonce savoir vérifier ML-DSA, une signature post-quantique (en jaune). Pour l'utiliser, il faudrait en plus que ce site possède un certificat ML-DSA émis par une autorité que le client reconnaît.",
       "This client says it can verify ML-DSA, a post-quantum signature (in yellow). To use it, this site would also need an ML-DSA certificate issued by an authority the client trusts.")

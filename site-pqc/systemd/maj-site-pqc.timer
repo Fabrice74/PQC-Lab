@@ -1,0 +1,11 @@
+[Unit]
+Description=Cherche une nouvelle version de pqc.zogzog.xyz toutes les 2 minutes
+
+[Timer]
+# Première recherche peu après l'activation ou le démarrage du VPS, puis 2 min après la fin de la précédente
+OnActiveSec=10s
+OnUnitInactiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

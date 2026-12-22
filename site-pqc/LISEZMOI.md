@@ -5,7 +5,7 @@
 | `web/` | La page (HTML, CSS, JS, polices, exemples enregistrés) | `/var/www/pqc/` |
 | `sonde/` | Capture passive et décodage TLS (Python standard, aucune dépendance) | `/opt/sonde-tls/` |
 | `nginx/` | Site HTTP, site HTTPS, limite de requêtes | `/etc/nginx/` |
-| `systemd/` | Service durci de la sonde | `/etc/systemd/system/` |
+| `systemd/` | Service durci de la sonde ; tâche et minuteur de mise à jour | `/etc/systemd/system/` (copie pour la sonde, liens pour la mise à jour) |
 | `mettre-a-jour.sh` | Mise à jour du VPS depuis ce dépôt | reste ici |
 | `tests/` | `python3 -m unittest discover -s tests` | reste ici |
 
@@ -15,13 +15,31 @@
 # Une seule fois : copie le dépôt sur le VPS (public, donc sans clé ni mot de passe)
 sudo git clone https://github.com/Fabrice74/PQC-Lab.git /opt/pqc-lab
 
-# À chaque mise à jour : récupère, montre les différences, demande confirmation, teste, installe
+# Une seule fois : déclare la tâche, puis active le minuteur qui la lance toutes les 2 minutes
+sudo systemctl link /opt/pqc-lab/site-pqc/systemd/maj-site-pqc.service
+sudo systemctl enable --now /opt/pqc-lab/site-pqc/systemd/maj-site-pqc.timer
+```
+
+Ensuite, fusionner dans `main` suffit : le VPS installe la nouvelle version tout seul.
+
+```bash
+# Voir ce qui a été installé ou refusé
+sudo journalctl -u maj-site-pqc -n 30 --no-pager
+
+# Suspendre, puis reprendre le déploiement automatique
+sudo systemctl disable --now maj-site-pqc.timer
+sudo systemctl enable --now /opt/pqc-lab/site-pqc/systemd/maj-site-pqc.timer
+
+# Mettre à jour à la main, avec confirmation
 sudo /opt/pqc-lab/site-pqc/mettre-a-jour.sh
 ```
 
+**Attention** : tout ce qui arrive dans `main` est exécuté en root sur le VPS. Un accès en écriture au dépôt
+équivaut à un accès root au serveur : double authentification obligatoire sur le compte GitHub.
+
 Si nginx, la sonde ou la page ne répondent plus après l'installation, le script remet la version
 précédente. Les cinq dernières sauvegardes restent dans `/var/backups/site-pqc/`.
-Une mise à jour du script lui-même ne sert qu'au lancement suivant.
+Une version refusée n'est pas réessayée : il faut fusionner une correction.
 
 Ne jamais publier ici de clé privée, de mot de passe ni d'identifiant d'API : le dépôt est public.
 Les certificats restent dans `/etc/letsencrypt`, sur le VPS.

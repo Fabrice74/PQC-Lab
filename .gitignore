@@ -1,0 +1,10 @@
+# Fichiers compilés par Python
+__pycache__/
+
+# Secrets : ce dépôt est public, une clé publiée doit être considérée comme perdue
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+secrets/

@@ -1,0 +1,11 @@
+# pqc.zogzog.xyz en HTTP (port 80) : challenge Let's Encrypt, puis redirection vers HTTPS
+# Fichier séparé car il doit être actif AVANT que le certificat existe
+server {
+    listen 80;
+    listen [::]:80;
+    server_name pqc.zogzog.xyz;
+
+    # Challenge HTTP-01 de Let's Encrypt (certbot --webroot)
+    location /.well-known/acme-challenge/ { root /var/www/pqc-acme; }
+    location / { return 301 https://$host$request_uri; }
+}

@@ -39,11 +39,14 @@ titre() { git -C "$ICI" log -1 --format='%h %s'; }
 # Retient le commit essayé, pour que le mode --auto ne le rejoue pas
 note() { mkdir -p "$(dirname "$ETAT")"; echo "$1" > "$ETAT"; }
 
-# Compare le dépôt et le VPS. Options supplémentaires de diff en arguments.
+# Écrit la version affichée en bas de page : commit installé et heure d'installation (UTC)
+version() { printf '{"commit":"%s","installe":"%s"}\n' "$commit" "$(date -u +%FT%TZ)" > /var/www/pqc/version.json; }
+
+# Compare le dépôt et le VPS (version.json n'existe que sur le VPS). Options supplémentaires de diff en arguments.
 compare() {
   local l
   for l in "${FICHIERS[@]}"; do
-    diff -r -N -x __pycache__ "$@" "${l#*|}" "$ICI/${l%%|*}" || true
+    diff -r -N -x __pycache__ -x version.json "$@" "${l#*|}" "$ICI/${l%%|*}" || true
   done
 }
 
@@ -118,6 +121,7 @@ principale() {
 
   if [[ -z $(compare -q) ]]; then
     note "$commit"
+    version
     echo "Aucun changement à installer : le site est déjà à jour ($(titre))."
     return
   fi
@@ -162,6 +166,7 @@ principale() {
 installe() {
   local l
   for l in "${FICHIERS[@]}"; do place "$ICI/${l%%|*}" "${l#*|}" || return 1; done
+  version
 }
 
 principale "$@"

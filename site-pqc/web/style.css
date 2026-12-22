@@ -17,8 +17,12 @@ button,.bouton{font:inherit;font-weight:560;min-height:44px;padding:8px 16px;bor
 :focus-visible{outline:3px solid var(--pqc);outline-offset:2px}
 
 .hero{background:var(--champ);color:#fff;padding-top:20px}
-#choix{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:clamp(24px,3.5vw,48px)}
-#choix button{border-color:#ffffff66;font-size:15px}
+/* Textes fixes dans les deux langues : seule celle de la page est visible */
+html[lang=fr] body :is(span,div,p)[lang=en],html[lang=en] body :is(span,div,p)[lang=fr]{display:none}
+.tete{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:clamp(24px,3.5vw,48px)}
+#choix{display:flex;flex-wrap:wrap;gap:8px}
+.tete button{border-color:#ffffff66;font-size:15px}
+#langue{flex:none;padding-inline:0;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
 #choix button[aria-pressed=true]{background:#fff;color:#12131c;border-color:#fff}
 .haut{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:start}
 .hero #resume{font-size:18px;max-width:52ch}
@@ -93,5 +97,5 @@ mark{background:var(--pqc);color:#12131c}
 footer{border-top:1px solid var(--filet);font-size:15px;color:var(--doux)}
 footer p{max-width:95ch}
 @media(max-width:860px){.haut,.deux{grid-template-columns:minmax(0,1fr)}.regles>div{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){#cles dd{font-size:17px}.comp div{grid-template-columns:minmax(0,1fr)}.pas{grid-template-columns:52px minmax(0,1fr)}.barre{height:44px}
+@media(max-width:600px){.tete{flex-direction:column-reverse;align-items:stretch;gap:4px}#langue{align-self:flex-end}#cles dd{font-size:17px}.comp div{grid-template-columns:minmax(0,1fr)}.pas{grid-template-columns:52px minmax(0,1fr)}.barre{height:44px}
 .stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--filet);padding:10px 0}.stack td,.stack th{display:block;border:0;padding:2px 0;width:auto}}

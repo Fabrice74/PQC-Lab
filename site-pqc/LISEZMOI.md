@@ -41,6 +41,16 @@ Si nginx, la sonde ou la page ne répondent plus après l'installation, le scrip
 précédente. Les cinq dernières sauvegardes restent dans `/var/backups/site-pqc/`.
 Une version refusée n'est pas réessayée : il faut fusionner une correction.
 
+La version en ligne est affichée en bas de page. Le script l'écrit dans `/var/www/pqc/version.json`.
+
+## Modifier les textes
+
+La page est en français et en anglais ([lien direct vers l'anglais](https://pqc.zogzog.xyz/?lang=en)). Dans `web/page.js`, les deux
+textes sont côte à côte : `L("français", "English")`. Les textes fixes sont dans `web/index.html`, avec
+`lang="fr"` et `lang="en"`. Les exemples ont `titre_en` et `detail_en` dans `web/exemples.json`.
+
+## Règle de sécurité
+
 Ne jamais publier ici de clé privée, de mot de passe ni d'identifiant d'API : le dépôt est public.
 Les certificats restent dans `/etc/letsencrypt`, sur le VPS.
 

@@ -1,0 +1,48 @@
+[Unit]
+Description=Sonde TLS de pqc.zogzog.xyz (capture passive du port 443)
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/sonde-tls/sonde.py
+Environment=SONDE_NOM=pqc.zogzog.xyz
+# (le dernier fichier l'emporte : « zogzog » est le serveur par défaut, ses réglages TLS s'imposent)
+# Fichiers nginx dont les réglages TLS sont affichés (liste blanche dans confnginx.py)
+Environment="SONDE_CONF_NGINX=/etc/letsencrypt/options-ssl-nginx.conf /etc/nginx/sites-available/zogzog-pqc /etc/nginx/sites-available/zogzog"
+Restart=on-failure
+RestartSec=2
+
+# Compte système temporaire, sans mot de passe ni dossier personnel
+DynamicUser=yes
+# Un seul privilège : lire les paquets bruts. Pas root.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+# Disque en lecture seule, clés privées invisibles
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=-/etc/letsencrypt/live -/etc/letsencrypt/archive -/etc/letsencrypt/keys -/etc/ssh
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_PACKET AF_INET AF_INET6
+# Ne parle qu'à la machine elle-même
+IPAddressDeny=any
+IPAddressAllow=localhost
+# Une fuite mémoire ou un afflux de visiteurs ne peut pas étouffer le VPS
+MemoryMax=256M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

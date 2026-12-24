@@ -57,7 +57,8 @@ SIGNATURES = {
 }
 SIGNATURES_PQC = {0x0904, 0x0905, 0x0906}
 
-# Registre IANA « TLS ExtensionType Values »
+# Registre IANA « TLS ExtensionType Values », sauf 0xCA34 : numéro provisoire défini par BoringSSL
+# pour draft-ietf-tls-trust-anchor-ids, à remplacer quand l'IETF aura fixé le définitif
 EXTENSIONS = {
     0: "server_name", 5: "status_request", 10: "supported_groups", 11: "ec_point_formats",
     13: "signature_algorithms", 16: "alpn",
@@ -65,7 +66,7 @@ EXTENSIONS = {
     27: "compress_certificate", 28: "record_size_limit", 34: "delegated_credential", 35: "session_ticket",
     41: "pre_shared_key", 42: "early_data", 43: "supported_versions", 44: "cookie",
     45: "psk_key_exchange_modes", 49: "post_handshake_auth", 50: "signature_algorithms_cert", 51: "key_share",
-    0x4469: "application_settings (ancien code)", 0x44CD: "application_settings",
+    0x4469: "application_settings", 0x44CD: "application_settings", 0xCA34: "trust_anchors",
     0xFE0D: "encrypted_client_hello", 0xFF01: "renegotiation_info",
 }
 

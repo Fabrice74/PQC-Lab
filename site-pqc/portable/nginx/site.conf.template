@@ -1,0 +1,41 @@
+# Site de la version portable. NOM_SITE est remplacé au démarrage par l'image nginx officielle.
+# Les échanges avec la sonde sont les mêmes que dans ../nginx/zogzog-pqc : modifier les deux ensemble.
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${NOM_SITE};
+    server_tokens off;                           # n'affiche pas la version de nginx
+
+    ssl_certificate     /certificats/fullchain.pem;
+    ssl_certificate_key /certificats/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:TLS:10m;
+    # Volontairement AUCUNE ligne ssl_ecdh_curve : OpenSSL 3.5 préfère déjà X25519MLKEM768
+
+    # Ferme vite les connexions inactives : recharger la page après 5 s refait une poignée de main
+    keepalive_timeout 5s;
+
+    root /var/www/pqc;
+    index index.html;
+
+    add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Cache-Control no-cache always;
+
+    location = /api/session {
+        limit_req zone=sonde burst=10 nodelay;   # zone définie dans ../nginx/pqc-limite.conf
+        proxy_pass http://127.0.0.1:8081;        # la sonde partage la carte réseau de nginx
+        # Le couple IP + port source identifie LA connexion du visiteur
+        proxy_set_header X-Visiteur-IP   $remote_addr;
+        proxy_set_header X-Visiteur-Port $remote_port;
+        # Ce que nginx a réellement négocié
+        proxy_set_header X-TLS-Protocole $ssl_protocol;
+        proxy_set_header X-TLS-Suite     $ssl_cipher;
+        proxy_set_header X-TLS-Groupe    $ssl_curve;
+        proxy_set_header X-TLS-ALPN      $ssl_alpn_protocol;
+        proxy_set_header X-TLS-Reprise   $ssl_session_reused;
+        proxy_set_header X-TLS-SNI       $ssl_server_name;
+    }
+}

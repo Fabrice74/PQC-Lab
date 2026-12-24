@@ -1,0 +1,13 @@
+[Unit]
+Description=Lab PQC : renouvellement toutes les 3 heures
+
+[Timer]
+# Toutes les 3 heures à hh:17 (00:17, 03:17, 06:17...) ; éviter l'heure pile, où tout le monde interroge les CA
+OnCalendar=*-*-* 00/3:17:00
+# Ajoute un délai aléatoire de 0 à 10 minutes à chaque déclenchement
+RandomizedDelaySec=10min
+# Si le VPS était éteint à l'heure prévue, lance le service dès le démarrage
+Persistent=true
+
+[Install]
+WantedBy=timers.target

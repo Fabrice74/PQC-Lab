@@ -1,0 +1,27 @@
+# dual.zogzog.xyz : DEUX certificats sur le même site, ECDSA (public) et ML-DSA (interne)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name dual.zogzog.xyz;
+    return 301 https://$host$request_uri;
+}
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name dual.zogzog.xyz;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_certificate     /etc/letsencrypt/live/dual.zogzog.xyz/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/dual.zogzog.xyz/privkey.pem;
+    ssl_certificate     /opt/pqc-lab/phase-b/data/pki/serveurs/dual.zogzog.xyz/fullchain.pem;
+    ssl_certificate_key /opt/pqc-lab/phase-b/data/pki/serveurs/dual.zogzog.xyz/privkey.pem;
+
+    # Un client qui sait vérifier les deux reçoit ECDSA, un client qui ne propose que ML-DSA reçoit ML-DSA.
+    # Sans ces deux lignes, l'ordre du client décide : Chrome met ML-DSA en premier, reçoit le
+    # certificat interne et affiche une erreur, car il ne connaît pas notre racine.
+    ssl_prefer_server_ciphers on;                                         # l'ordre du serveur l'emporte
+    ssl_conf_command SignatureAlgorithms ecdsa_secp384r1_sha384:mldsa65;  # notre ordre de préférence
+
+    root /var/www/lab-pqc;
+    index index.html;
+}

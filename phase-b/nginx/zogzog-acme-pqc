@@ -1,0 +1,19 @@
+# acme-pqc.zogzog.xyz : certificat ML-DSA obtenu en ACME (lego + CA de test Smallstep)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name acme-pqc.zogzog.xyz;
+    return 301 https://$host$request_uri;
+}
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name acme-pqc.zogzog.xyz;
+
+    ssl_protocols TLSv1.3;
+    ssl_certificate     /opt/pqc-lab/phase-b/data/lego/certificates/acme-pqc.zogzog.xyz.crt;   # certificat + intermédiaire
+    ssl_certificate_key /opt/pqc-lab/phase-b/data/lego/certificates/acme-pqc.zogzog.xyz.key;
+
+    root /var/www/lab-pqc;
+    index index.html;
+}

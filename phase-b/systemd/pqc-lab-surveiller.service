@@ -1,0 +1,7 @@
+[Unit]
+Description=Lab PQC : supervision des certificats
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/pqc-lab/phase-b/scripts/surveiller.sh

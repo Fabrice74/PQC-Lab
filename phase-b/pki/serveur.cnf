@@ -1,0 +1,16 @@
+# Configuration OpenSSL des certificats SERVEUR (ML-DSA-65)
+# ${ENV::NOM} est remplacé par la variable d'environnement NOM, posée par pki.sh
+[ req ]
+distinguished_name = dn
+prompt             = no
+
+[ dn ]
+CN = ${ENV::NOM}
+
+[ v3_serveur ]
+basicConstraints       = critical, CA:false            # certificat final, pas une AC
+keyUsage               = critical, digitalSignature    # ML-DSA ne fait que signer (pas de chiffrement de clé)
+extendedKeyUsage       = serverAuth                    # usage : serveur TLS
+subjectAltName         = DNS:${ENV::NOM}               # le nom que le client vérifie réellement
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid

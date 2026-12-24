@@ -1,0 +1,22 @@
+# Configuration OpenSSL de l'AC RACINE (ML-DSA-87)
+[ req ]
+distinguished_name = dn
+prompt             = no                 # pas de questions : le nom vient de la section [dn]
+
+[ dn ]
+O  = Lab PQC zogzog
+CN = Lab PQC Racine ML-DSA-87
+
+# Extensions du certificat racine (auto-signé)
+[ v3_racine ]
+basicConstraints     = critical, CA:true                # c'est une AC
+keyUsage             = critical, keyCertSign, cRLSign   # elle ne sait QUE signer des certificats et des CRL
+subjectKeyIdentifier = hash                             # identifiant de sa clé publique
+
+# Extensions que la racine pose sur le certificat de l'AC émettrice
+[ v3_emettrice ]
+basicConstraints       = critical, CA:true, pathlen:0   # AC, mais ne peut pas créer d'autre AC en dessous
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always                   # pointe vers la clé de la racine
+nameConstraints        = critical, permitted;DNS:zogzog.xyz  # ne peut certifier QUE zogzog.xyz et ses sous-domaines

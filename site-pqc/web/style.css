@@ -50,6 +50,9 @@ figure{margin:0}
 .ack{opacity:.72}
 
 section:nth-of-type(even){background:var(--creux)}
+/* Numérote les étapes affichées, sauf la dernière section (« Aller plus loin ») */
+#page{counter-reset:etape}
+#page section:not(:last-child) h2::before{counter-increment:etape;content:counter(etape) ". "}
 .intro{font-size:18px}
 .chiffres{display:flex;flex-wrap:wrap;gap:12px 48px;margin:22px 0}
 .chiffres div{flex:none}

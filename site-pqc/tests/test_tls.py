@@ -50,6 +50,14 @@ class TestRobustesse(unittest.TestCase):
             tls.lit_flux(b"GET / HTTP/1.1\r\n\r\n")
 
 
+class TestExtensions(unittest.TestCase):
+    def test_trust_anchors(self):
+        exts = bytes.fromhex("ca340003000100")
+        corps = bytes.fromhex("0303") + bytes(32) + bytes.fromhex("0000021301" + "0100") + len(exts).to_bytes(2, "big") + exts
+        h = tls.lit_client_hello(b"\x01" + len(corps).to_bytes(3, "big") + corps)
+        self.assertEqual([(e["code"], e["nom"], e["taille"]) for e in h["extensions"]], [("0xca34", "trust_anchors", 7)])
+
+
 class TestConfiguration(unittest.TestCase):
     def test_liste_blanche(self):
         chemin = os.path.join(os.path.dirname(__file__), "..", "nginx", "zogzog-pqc")

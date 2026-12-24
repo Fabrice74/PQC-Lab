@@ -64,6 +64,10 @@ function echelle(c, exemple) {
   return `<div class="poles"><span>${exemple ? "Client" : L("Votre navigateur", "Your browser")}</span><span>nginx</span></div>${lignes}`;
 }
 
+// Extensions dont le nom seul ne suffit pas
+const PRECISIONS = {"0xca34": ["brouillon IETF", "IETF draft"], "0x4469": ["ancien code", "old code"]};
+const nomExtension = e => e.nom + (PRECISIONS[e.code] ? ` (${L(...PRECISIONS[e.code])})` : "");
+
 // Barre empilée : où partent les octets d'un Hello
 function composition(h, keyShare) {
   const exts = [...h.extensions].sort((a, b) => b.taille - a.taille);
@@ -71,7 +75,7 @@ function composition(h, keyShare) {
   for (const e of exts) (e.nom === "key_share" || (parts.length < 4 && e.taille > h.taille * .04) ? parts : reste).push(e);
   parts.sort((a, b) => (b.nom === "key_share") - (a.nom === "key_share"));
   const autres = h.taille - parts.reduce((s, e) => s + e.taille, 0);
-  const li = [...parts.map(e => [e.nom, e.taille, e.nom === "key_share" && keyShare ? "q" : ""]), [L("en-tête, suites et autres extensions", "header, cipher suites and other extensions"), autres, "r"]];
+  const li = [...parts.map(e => [nomExtension(e), e.taille, e.nom === "key_share" && keyShare ? "q" : ""]), [L("en-tête, suites et autres extensions", "header, cipher suites and other extensions"), autres, "r"]];
   return `<div class="barre" role="img" aria-label="${L("Répartition des octets", "Breakdown of the bytes")}">${li.map(([, t, k]) =>
     `<i class="${k === "q" ? "pqc" : k === "r" ? "reste" : ""}" style="width:${t / h.taille * 100}%"></i>`).join("")}</div>
     <ul class="part">${li.map(([n, t, k]) => `<li class="${k}">${esc(n)}${deuxPoints()} ${octets(t)} (${pc(t / h.taille)})</li>`).join("")}</ul>`;

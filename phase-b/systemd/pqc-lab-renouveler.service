@@ -1,0 +1,10 @@
+[Unit]
+Description=Lab PQC : renouvellement des certificats
+# Ne démarre qu'avec Docker, et après lui
+After=docker.service
+Requires=docker.service
+
+[Service]
+# oneshot : une tâche qui s'exécute puis se termine (pas un démon)
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/pqc-lab/phase-b/scripts/renouveler.sh

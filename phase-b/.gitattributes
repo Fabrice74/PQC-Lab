@@ -1,0 +1,2 @@
+# Force les fins de ligne LF (format Unix) pour tous les fichiers texte, même édités sous Windows
+* text=auto eol=lf

@@ -1,0 +1,27 @@
+# compose.yaml : les outils du lab qu'Ubuntu ne fournit pas sous une forme qui connaît ML-DSA.
+# Ils se lancent à la demande (docker compose run --rm ...), font leur travail et disparaissent.
+# nginx et certbot ne sont PAS ici : ce sont ceux d'Ubuntu, installés sur le VPS.
+name: pqc-lab
+
+services:
+  # Client ACME lego, qui sait demander des certificats ML-DSA
+  lego:
+    image: goacme/lego:latest
+    profiles: ["outils"]                 # jamais démarré par "docker compose up"
+    env_file: ./secrets/ovh.env          # identifiants API OVHcloud (hors Git)
+    environment:
+      LEGO_PATH: /data                                        # où lego range comptes et certificats
+      LEGO_CA_CERTIFICATES: /confiance/step-pqc-test-root.crt # racine de la CA de test, à laquelle lego doit faire confiance
+    volumes:                             # dossier du VPS : dossier vu dans le conteneur
+      - ./data/lego:/data
+      - ./data/confiance:/confiance:ro   # :ro = lecture seule ; racine téléchargée sur le VPS, hors Git
+
+  # Boîte à outils de la PKI ML-DSA : OpenSSL 3.5, SANS réseau
+  pki:
+    build: ./pki                         # image construite depuis pki/Dockerfile
+    profiles: ["outils"]
+    network_mode: none                   # aucune interface réseau : la CA ne parle à personne
+    working_dir: /data
+    volumes:
+      - ./pki:/pki:ro                    # configurations et script, versionnés
+      - ./data/pki:/data                 # clés et certificats, hors Git

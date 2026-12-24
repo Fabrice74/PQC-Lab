@@ -1,0 +1,4 @@
+# Données d'exécution : clés privées, certificats, comptes ACME. Jamais dans Git.
+data/
+# Identifiants (API OVHcloud, SMTP). Jamais dans Git.
+secrets/

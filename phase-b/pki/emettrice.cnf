@@ -1,0 +1,8 @@
+# Configuration OpenSSL de la demande (CSR) de l'AC ÉMETTRICE (ML-DSA-65)
+[ req ]
+distinguished_name = dn
+prompt             = no
+
+[ dn ]
+O  = Lab PQC zogzog
+CN = Lab PQC Emettrice ML-DSA-65

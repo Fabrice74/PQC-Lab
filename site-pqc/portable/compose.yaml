@@ -1,0 +1,77 @@
+# Version portable de la page : nginx + sonde en conteneurs, sur n'importe quel serveur Linux avec Docker.
+# La page (../web) et la sonde (../sonde) sont celles du site public : rien n'est copié.
+# Mode d'emploi : LISEZMOI.md
+name: site-pqc-portable
+
+services:
+  # Ne fait que porter la carte réseau que nginx et la sonde partagent.
+  # Sans lui, un redémarrage de nginx changerait cette carte et la sonde écouterait dans le vide.
+  reseau:
+    image: nginx:stable                          # déjà téléchargée pour nginx ; seul « sleep » y tourne
+    restart: unless-stopped
+    init: true                                   # pour s'arrêter tout de suite quand Docker le demande
+    entrypoint: ["sleep", "infinity"]
+    user: nobody
+    cap_drop: [ALL]
+    read_only: true
+    ports:
+      # 0.0.0.0 : IPv4 seulement. En IPv6, Docker peut relayer la connexion : la sonde décrirait ce relais.
+      - "0.0.0.0:${PORT:-443}:443"
+
+  # Termine le TLS et sert la page
+  nginx:
+    image: nginx:stable                          # OpenSSL 3.5 inclus : X25519MLKEM768 même si l'hôte est ancien
+    restart: unless-stopped
+    network_mode: "service:reseau"
+    depends_on: &avec-reseau
+      reseau:
+        condition: service_started
+        restart: true                            # réseau recréé par Compose = nginx et sonde relancés aussi
+    environment:
+      NOM_SITE: ${NOM_SITE:?copie .env.exemple en .env et indique NOM_SITE}
+      NGINX_ENVSUBST_FILTER: ^NOM_SITE$$         # seule variable remplacée dans le modèle ci-dessous
+    volumes:                                     # :ro = lecture seule dans le conteneur
+      - ./nginx/site.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../nginx/pqc-limite.conf:/etc/nginx/conf.d/00-pqc-limite.conf:ro
+      - ../web:/var/www/pqc:ro
+      - ./certificats:/certificats:ro
+
+  # Observe une copie des paquets de nginx
+  sonde:
+    image: python:3.14-slim
+    restart: unless-stopped
+    # Partage la carte réseau de nginx, et d'aucun autre : la sonde ne voit pas le trafic de l'hôte
+    network_mode: "service:reseau"
+    depends_on: *avec-reseau
+    command: ["python3", "-B", "/sonde/sonde.py"]
+    environment:
+      SONDE_NOM: ${NOM_SITE}
+      SONDE_CONF_NGINX: /conf/site.conf.template # réglages TLS affichés sur la page
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ../sonde:/sonde:ro
+      - ./nginx:/conf:ro
+    # Un seul privilège : lire les paquets bruts. Tout le reste est retiré.
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; assert b'true' in u.urlopen('http://127.0.0.1:8081/sante', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+
+  # Outil lancé à la demande : crée un certificat de test autosigné (docker compose run --rm certificat)
+  certificat:
+    image: nginx:stable                          # contient déjà la commande openssl
+    profiles: ["outils"]                         # pas démarré par « docker compose up »
+    network_mode: none
+    environment:
+      NOM_SITE: ${NOM_SITE}
+    volumes:
+      - ./certificats:/certificats
+      - ./certificat-test.sh:/certificat-test.sh:ro
+    entrypoint: ["sh", "/certificat-test.sh"]

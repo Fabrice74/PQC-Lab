@@ -7,6 +7,7 @@
 | `nginx/` | Site HTTP, site HTTPS, limite de requêtes | `/etc/nginx/` |
 | `systemd/` | Service durci de la sonde ; tâche et minuteur de mise à jour | `/etc/systemd/system/` (copie pour la sonde, liens pour la mise à jour) |
 | `mettre-a-jour.sh` | Mise à jour du VPS depuis ce dépôt | reste ici |
+| `portable/` | La même page en conteneurs, pour un autre serveur ([mode d'emploi](portable/LISEZMOI.md)) | pas utilisé sur le VPS |
 | `tests/` | `python3 -m unittest discover -s tests` | reste ici |
 
 ## Mettre à jour le site

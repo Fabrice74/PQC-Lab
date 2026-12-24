@@ -1,0 +1,3 @@
+# Clés et certificats : jamais dans Git, quelle que soit leur extension
+*
+!.gitignore
